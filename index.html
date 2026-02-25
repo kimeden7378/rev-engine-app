@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0a0a0a"/>
+  <title>REV ENGINE - 엔진 사운드 시뮬레이터</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- ── 헤더 ───────────────────────────────────────── -->
+  <header class="app-header">
+    <div class="header-logo">
+      <span class="logo-icon">🏎️</span>
+      <span class="logo-text">REV <span class="accent">ENGINE</span></span>
+    </div>
+    <div class="header-status">
+      <span id="gpsStatusDot" class="status-dot inactive"></span>
+      <span id="gpsStatusText" class="status-text">GPS 꺼짐</span>
+    </div>
+  </header>
+
+  <!-- ── 메인 레이아웃 ───────────────────────────────── -->
+  <main class="app-main">
+
+    <!-- ① RPM 게이지 + 속도계 -->
+    <section class="gauge-section">
+      <div class="gauge-wrapper">
+        <canvas id="rpmGauge" width="300" height="300"></canvas>
+        <div class="gauge-center">
+          <div id="rpmValue" class="rpm-value">0</div>
+          <div class="rpm-label">RPM</div>
+        </div>
+      </div>
+      <div class="speed-panel">
+        <div class="speed-display">
+          <span id="speedValue" class="speed-num">0</span>
+          <span class="speed-unit">km/h</span>
+        </div>
+        <div class="gear-display">
+          GEAR <span id="gearValue" class="gear-num">N</span>
+        </div>
+        <div class="speed-bar-wrap">
+          <div id="speedBar" class="speed-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 엔진 선택 -->
+    <section class="section engine-section">
+      <h2 class="section-title">⚙️ 엔진 선택</h2>
+      <div class="engine-grid" id="engineGrid">
+        <button class="engine-card active" data-engine="4cyl">
+          <span class="engine-icon">🔵</span>
+          <span class="engine-name">직렬 4기통</span>
+          <span class="engine-desc">Inline-4</span>
+        </button>
+        <button class="engine-card" data-engine="6cyl">
+          <span class="engine-icon">🟢</span>
+          <span class="engine-name">직렬 6기통</span>
+          <span class="engine-desc">Inline-6</span>
+        </button>
+        <button class="engine-card" data-engine="v6">
+          <span class="engine-icon">🟡</span>
+          <span class="engine-name">V6</span>
+          <span class="engine-desc">V-6 90°</span>
+        </button>
+        <button class="engine-card" data-engine="v8">
+          <span class="engine-icon">🟠</span>
+          <span class="engine-name">V8</span>
+          <span class="engine-desc">V-8 90°</span>
+        </button>
+        <button class="engine-card" data-engine="v10">
+          <span class="engine-icon">🔴</span>
+          <span class="engine-name">V10</span>
+          <span class="engine-desc">V-10 레이싱</span>
+        </button>
+        <button class="engine-card" data-engine="v12">
+          <span class="engine-icon">🟣</span>
+          <span class="engine-name">V12</span>
+          <span class="engine-desc">V-12 슈퍼카</span>
+        </button>
+        <button class="engine-card" data-engine="electric">
+          <span class="engine-icon">⚡</span>
+          <span class="engine-name">전기 모터</span>
+          <span class="engine-desc">EV Whine</span>
+        </button>
+        <button class="engine-card" data-engine="custom" id="customEngineCard">
+          <span class="engine-icon">📁</span>
+          <span class="engine-name">커스텀</span>
+          <span class="engine-desc">내 파일</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ③ 커스텀 업로드 패널 -->
+    <section class="section upload-section" id="uploadSection" style="display:none">
+      <h2 class="section-title">🎙️ 커스텀 사운드 업로드</h2>
+      <p class="upload-desc">엔진 소리를 직접 녹음하거나 오디오 파일을 업로드하세요</p>
+
+      <div class="upload-tabs">
+        <button class="tab-btn active" id="tabUpload">📂 파일 업로드</button>
+        <button class="tab-btn" id="tabRecord">🎤 직접 녹음</button>
+      </div>
+
+      <!-- 파일 업로드 -->
+      <div id="panelUpload" class="tab-panel">
+        <label class="file-drop-zone" id="dropZone">
+          <input type="file" id="audioFileInput" accept="audio/*" hidden/>
+          <div class="drop-icon">🎵</div>
+          <div class="drop-text">클릭 또는 파일을 드래그하세요</div>
+          <div class="drop-hint">MP3, WAV, OGG, M4A 지원</div>
+        </label>
+        <div id="uploadedFileInfo" class="file-info hidden"></div>
+      </div>
+
+      <!-- 직접 녹음 -->
+      <div id="panelRecord" class="tab-panel hidden">
+        <div class="recorder-wrap">
+          <div id="recorderVisualizer" class="rec-visualizer">
+            <canvas id="recCanvas" width="340" height="80"></canvas>
+          </div>
+          <div class="rec-controls">
+            <button id="recStartBtn" class="rec-btn rec-start">🔴 녹음 시작</button>
+            <button id="recStopBtn" class="rec-btn rec-stop" disabled>⏹ 중지</button>
+          </div>
+          <div id="recTimer" class="rec-timer">00:00</div>
+          <div id="recStatus" class="rec-status"></div>
+          <audio id="recPlayback" class="rec-playback hidden" controls></audio>
+          <button id="recUseBtn" class="btn-use hidden">✅ 이 녹음 사용하기</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 사운드 파라미터 -->
+    <section class="section param-section">
+      <h2 class="section-title">🎛️ 사운드 설정</h2>
+      <div class="param-grid">
+        <div class="param-item">
+          <label class="param-label">볼륨</label>
+          <input type="range" id="volumeSlider" min="0" max="100" value="80" class="slider"/>
+          <span id="volumeVal" class="param-val">80%</span>
+        </div>
+        <div class="param-item">
+          <label class="param-label">배기음 강도</label>
+          <input type="range" id="exhaustSlider" min="0" max="100" value="60" class="slider"/>
+          <span id="exhaustVal" class="param-val">60%</span>
+        </div>
+        <div class="param-item">
+          <label class="param-label">터보 효과</label>
+          <input type="range" id="turboSlider" min="0" max="100" value="30" class="slider"/>
+          <span id="turboVal" class="param-val">30%</span>
+        </div>
+        <div class="param-item">
+          <label class="param-label">백파이어</label>
+          <input type="range" id="backfireSlider" min="0" max="100" value="20" class="slider"/>
+          <span id="backfireVal" class="param-val">20%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ GPS 컨트롤 -->
+    <section class="section gps-section">
+      <h2 class="section-title">📡 GPS 속도 측정</h2>
+      <div class="gps-info-grid">
+        <div class="gps-info-card">
+          <span class="gps-info-label">현재 속도</span>
+          <span class="gps-info-value" id="gpsSpeed">— km/h</span>
+        </div>
+        <div class="gps-info-card">
+          <span class="gps-info-label">최고 속도</span>
+          <span class="gps-info-value" id="gpsMaxSpeed">0 km/h</span>
+        </div>
+        <div class="gps-info-card">
+          <span class="gps-info-label">정확도</span>
+          <span class="gps-info-value" id="gpsAccuracy">— m</span>
+        </div>
+        <div class="gps-info-card">
+          <span class="gps-info-label">위치</span>
+          <span class="gps-info-value" id="gpsCoords">—</span>
+        </div>
+      </div>
+      <div class="gps-btn-row">
+        <button id="gpsToggleBtn" class="btn-gps btn-gps-start">📡 GPS 시작</button>
+        <button id="gpsResetBtn" class="btn-gps btn-gps-reset">🔄 초기화</button>
+      </div>
+      <p class="gps-notice">⚠️ GPS는 실제 이동 시 정확하게 작동합니다. 브라우저에서 위치 권한을 허용해 주세요.</p>
+    </section>
+
+    <!-- ⑥ 수동 테스트 (가속 버튼) -->
+    <section class="section manual-section">
+      <h2 class="section-title">🕹️ 수동 테스트</h2>
+      <p class="manual-desc">GPS 없이 버튼으로 직접 가속/감속 테스트</p>
+      <div class="manual-controls">
+        <button id="accelBtn" class="btn-manual btn-accel" ontouchstart="startAccel()" ontouchend="stopAccel()">
+          <span class="manual-icon">🔺</span>
+          <span>가속</span>
+        </button>
+        <div class="manual-center">
+          <div id="manualSpeed" class="manual-speed-num">0</div>
+          <div class="manual-speed-label">km/h</div>
+        </div>
+        <button id="brakeBtn" class="btn-manual btn-brake" ontouchstart="startBrake()" ontouchend="stopBrake()">
+          <span class="manual-icon">🔻</span>
+          <span>감속</span>
+        </button>
+      </div>
+      <div class="engine-toggle-row">
+        <button id="engineToggleBtn" class="btn-engine-toggle">▶ 엔진 시동</button>
+        <button id="revBtn" class="btn-rev">💥 REV UP</button>
+      </div>
+    </section>
+
+    <!-- ⑦ 이퀄라이저 시각화 -->
+    <section class="section viz-section">
+      <h2 class="section-title">📊 오디오 시각화</h2>
+      <canvas id="vizCanvas" width="360" height="100"></canvas>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>REV ENGINE &copy; 2025 — Web Audio API + GPS</p>
+  </footer>
+
+  <script src="engine.js"></script>
+  <script src="gps.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
